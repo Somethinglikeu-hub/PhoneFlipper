@@ -1,0 +1,9 @@
+fastapi==0.115.0
+uvicorn==0.32.0
+pydantic==1.10.26
+# pydantic-settings requires pydantic>=2.7.0, not compatible with pydantic 1.x
+# python-multipart==0.0.9
+httpx==0.28.0
+# psutil not available on Android Termux
+qrcode==8.2
+# pillow already installed system-wide

@@ -1,0 +1,35 @@
+{
+  "name": "PhoneFlipper",
+  "short_name": "PhoneFlipper",
+  "description": "Mobile security/diagnostics toolkit for Termux - Flipper Zero inspired",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1e1e2e",
+  "theme_color": "#2563eb",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["utilities", "security", "developer"],
+  "shortcuts": [
+    {
+      "name": "Network Scan",
+      "short_name": "Network",
+      "description": "Scan local network for devices",
+      "url": "/?tab=network",
+      "icons": [{ "src": "/icon.svg", "sizes": "192x192" }]
+    },
+    {
+      "name": "Bluetooth Scan",
+      "short_name": "Bluetooth",
+      "description": "Scan for Bluetooth/BLE devices",
+      "url": "/?tab=bluetooth",
+      "icons": [{ "src": "/icon.svg", "sizes": "192x192" }]
+    }
+  ]
+}

@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1e1e2e">
+  <meta name="description" content="PhoneFlipper - Mobile security/diagnostics toolkit for Termux">
+  <title>PhoneFlipper</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #1e1e2e; --fg: #cdd6f4; --muted: #6c7086;
+      --accent: #89b4fa; --accent-hover: #74c7ec;
+      --surface: #313244; --border: #45475a;
+      --success: #a6e3a1; --warning: #f9e2af; --danger: #f38ba8;
+    }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); min-height: 100vh; display: flex; flex-direction: column; }
+    header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 100; }
+    header h1 { font-size: 1.25rem; font-weight: 600; color: var(--accent); }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); transition: background 0.3s; }
+    .status-dot.online { background: var(--success); }
+    main { flex: 1; padding: 16px; padding-bottom: 90px; overflow-y: auto; }
+    nav.bottom { position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 0; z-index: 100; }
+    nav.bottom a { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--muted); text-decoration: none; font-size: 0.7rem; padding: 4px 8px; border-radius: 8px; transition: all 0.2s; min-width: 60px; }
+    nav.bottom a.active, nav.bottom a:hover { color: var(--accent); background: rgba(137, 180, 250, 0.1); }
+    nav.bottom svg { width: 24px; height: 24px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    .card h2 { font-size: 1rem; font-weight: 600; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    .card h2 svg { width: 20px; height: 20px; color: var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+    .stat { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; text-align: center; }
+    .stat .value { font-size: 1.5rem; font-weight: 700; color: var(--accent); }
+    .stat .label { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+    .btn { background: var(--accent); color: var(--bg); border: none; border-radius: 8px; padding: 10px 16px; font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: background 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+    .btn:hover { background: var(--accent-hover); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.secondary { background: var(--surface); color: var(--fg); border: 1px solid var(--border); }
+    .btn.danger { background: var(--danger); color: var(--bg); }
+    .input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; color: var(--fg); font-size: 0.9rem; }
+    .input:focus { outline: none; border-color: var(--accent); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 500; }
+    .badge.available { background: rgba(166, 227, 161, 0.2); color: var(--success); }
+    .badge.permission { background: rgba(249, 226, 175, 0.2); color: var(--warning); }
+    .badge.termux { background: rgba(137, 180, 250, 0.2); color: var(--accent); }
+    .badge.root { background: rgba(243, 139, 168, 0.2); color: var(--danger); }
+    .badge.unsupported { background: rgba(108, 112, 134, 0.2); color: var(--muted); }
+    .device-list { display: flex; flex-direction: column; gap: 8px; }
+    .device-item { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .device-info { display: flex; flex-direction: column; gap: 2px; }
+    .device-name { font-weight: 500; }
+    .device-meta { font-size: 0.75rem; color: var(--muted); }
+    .log-entry { font-family: monospace; font-size: 0.8rem; padding: 4px 8px; background: var(--bg); border-radius: 4px; margin: 2px 0; border-left: 3px solid var(--border); }
+    .log-entry.success { border-color: var(--success); }
+    .log-entry.error { border-color: var(--danger); }
+    .log-entry.warning { border-color: var(--warning); }
+    .hidden { display: none !important; }
+    .offline-banner { background: rgba(243, 139, 168, 0.1); border: 1px solid var(--danger); border-radius: 8px; padding: 16px; text-align: center; margin-bottom: 16px; }
+    .offline-banner h3 { color: var(--danger); margin-bottom: 8px; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .capability-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.85rem; }
+    .capability-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: var(--bg); border-radius: 8px; }
+    .capability-name { color: var(--muted); }
+    @media (max-width: 480px) { .capability-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M9 12h6"/><path d="M12 9v6"/></svg>
+    <h1>PhoneFlipper</h1>
+    <span class="status-dot" id="statusDot"></span>
+    <span id="statusText" style="font-size:0.8rem;color:var(--muted);">Checking...</span>
+  </header>
+
+  <main id="main">
+    <!-- Offline banner -->
+    <div class="offline-banner hidden" id="offlineBanner">
+      <h3>📡 Backend Offline</h3>
+      <p>The PhoneFlipper backend is not running. Tap the button below to start it via Termux:Widget, or run <code>./start.sh</code> in Termux.</p>
+      <button class="btn" onclick="launchTermuxWidget()">Start via Termux:Widget</button>
+    </div>
+
+    <!-- Dashboard Tab -->
+    <div class="tab-content active" id="tab-dashboard">
+      <div class="card">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> Quick Actions</h2>
+        <div class="grid" style="grid-template-columns: repeat(2, 1fr);">
+          <button class="btn" style="width:100%;justify-content:center;" onclick="scanNetwork()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> Network Scan</button>
+          <button class="btn" style="width:100%;justify-content:center;" onclick="scanBluetooth()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 7L12 12l5-5"/><path d="M17 7l-5 5 5 5"/></svg> Bluetooth Scan</button>
+          <button class="btn" style="width:100%;justify-content:center;" onclick="scanNFC()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8.32a7.43 7.43 0 0 1 0 7.36"/><path d="M9.46 6.21a11.76 11.76 0 0 1 0 11.58"/><path d="M12.91 4.1a15.7 15.7 0 0 1 .01 15.8"/><path d="M16.37 2a19.14 19.14 0 0 1 0 20"/></svg> NFC Scan</button>
+          <button class="btn" style="width:100%;justify-content:center;" onclick="generateQR()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="5" height="5"/><rect x="16" y="3" width="5" height="5"/><rect x="3" y="16" width="5" height="5"/><rect x="9" y="9" width="6" height="6"/></svg> Generate QR</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> System Status</h2>
+        <div class="grid" id="systemStats">
+          <div class="stat"><div class="value" id="statUptime">--</div><div class="label">Uptime</div></div>
+          <div class="stat"><div class="value" id="statDevices">--</div><div class="label">Saved Devices</div></div>
+          <div class="stat"><div class="value" id="statHistory">--</div><div class="label">History Entries</div></div>
+          <div class="stat"><div class="value" id="statCapabilities">--</div><div class="label">Capabilities</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Recent Activity</h2>
+        <div id="recentActivity" class="device-list">Loading...</div>
+      </div>
+    </div>
+
+    <!-- Network Tab -->
+    <div class="tab-content" id="tab-network">
+      <div class="card">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> Network Scanner</h2>
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <input type="text" class="input" id="networkTarget" placeholder="Network CIDR (e.g. 192.168.1.0/24)" style="flex:1;min-width:200px;">
+          <button class="btn" onclick="scanNetwork()">Scan Network</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <input type="text" class="input" id="portTarget" placeholder="Target IP for port scan" style="flex:1;min-width:200px;">
+          <button class="btn" onclick="portScan()">Port Scan</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <input type="text" class="input" id="dnsTarget" placeholder="Domain for DNS lookup" style="flex:1;min-width:200px;">
+          <button class="btn" onclick="dnsLookup()">DNS Lookup</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <input type="text" class="input" id="tlsTarget" placeholder="Host for TLS info" style="flex:1;min-width:200px;">
+          <button class="btn" onclick="tlsInfo()">TLS Info</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="text" class="input" id="httpTarget" placeholder="URL for HTTP headers" style="flex:1;min-width:200px;">
+          <button class="btn" onclick="httpHeaders()">HTTP Headers</button>
+        </div>
+        <div id="networkResults"></div>
+      </div>
+    </div>
+
+    <!-- Bluetooth Tab -->
+    <div class="tab-content" id="tab-bluetooth">
+      <div class="card">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 7L12 12l5-5"/><path d="M17 7l-5 5 5 5"/></svg> Bluetooth Scanner</h2>
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <button class="btn" onclick="scanBluetooth()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg> Scan Devices</button>
+        </div>
+        <div id="bluetoothResults" class="device-list"></div>
+      </div>
+    </div>
+
+    <!-- NFC Tab -->
+    <div class="tab-content" id="tab-nfc">
+      <div class="card">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8.32a7.43 7.43 0 0 1 0 7.36"/><path d="M9.46 6.21a11.76 11.76 0 0 1 0 11.58"/></svg> NFC Scanner</h2>
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <button class="btn" onclick="scanNFC()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg> Scan NFC Tag</button>
+        </div>
+        <div id="nfcResults"></div>
+      </div>
+    </div>
+
+    <!-- Tools Tab -->
+    <div class="tab-content" id="tab-tools">
+      <div class="card">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2"/><path d="M12 21v2"/><path d="M4.22 4.22l1.42 1.42"/><path d="M18.36 18.36l1.42 1.42"/><path d="M1 12h2"/><path d="M21 12h2"/><path d="M4.22 19.78l1.42-1.42"/><path d="M18.36 5.64l1.42-1.42"/></svg> Infrared</h2>
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <button class="btn" onclick="getIRFrequencies()">Get Frequencies</button>
+        </div>
+        <div id="irResults"></div>
+      </div>
+
+      <div class="card">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="2"/><path d="M6 12h12"/><path d="M12 6v12"/></svg> USB/OTG</h2>
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <button class="btn" onclick="scanUSB()">Scan USB Devices</button>
+        </div>
+        <div id="usbResults" class="device-list"></div>
+      </div>
+
+      <div class="card">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg> ADB</h2>
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <button class="btn" onclick="adbDevices()">List Devices</button>
+          <button class="btn secondary" onclick="adbInfo()">Device Info</button>
+        </div>
+        <div id="adbResults"></div>
+      </div>
+
+      <div class="card">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> Sensors</h2>
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <button class="btn" onclick="listSensors()">List Sensors</button>
+        </div>
+        <div id="sensorResults" class="device-list"></div>
+      </div>
+
+      <div class="card">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="5" height="5"/><rect x="16" y="3" width="5" height="5"/><rect x="3" y="16" width="5" height="5"/><rect x="9" y="9" width="6" height="6"/></svg> QR Code</h2>
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <input type="text" class="input" id="qrContent" placeholder="Text to encode" style="flex:1;min-width:200px;">
+          <button class="btn" onclick="generateQR()">Generate</button>
+        </div>
+        <div id="qrResult" style="text-align:center;"></div>
+      </div>
+
+      <div class="card">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 10h-2a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/><path d="M8 10H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> Clipboard</h2>
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <button class="btn" onclick="getClipboard()">Get Clipboard</button>
+          <input type="text" class="input" id="clipboardText" placeholder="Text to set" style="flex:1;min-width:150px;">
+          <button class="btn secondary" onclick="setClipboard()">Set</button>
+        </div>
+        <div id="clipboardResult"></div>
+      </div>
+    </div>
+
+    <!-- Storage Tab -->
+    <div class="tab-content" id="tab-storage">
+      <div class="card">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Saved Devices</h2>
+        <div id="savedDevices" class="device-list"></div>
+      </div>
+
+      <div class="card">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> Scan History</h2>
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <button class="btn secondary" onclick="loadHistory()">Refresh</button>
+          <button class="btn danger" onclick="clearHistory()">Clear History</button>
+        </div>
+        <div id="historyList" class="device-list"></div>
+      </div>
+
+      <div class="card">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Export Report</h2>
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <button class="btn" onclick="exportReport('json')">Export JSON</button>
+          <button class="btn secondary" onclick="exportReport('html')">Export HTML</button>
+        </div>
+        <div id="exportResult"></div>
+      </div>
+    </div>
+
+    <!-- Capabilities Tab -->
+    <div class="tab-content" id="tab-capabilities">
+      <div class="card">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> Capability Detection</h2>
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <button class="btn" onclick="loadCapabilities()">Refresh Capabilities</button>
+        </div>
+        <div id="capabilitiesList" class="capability-grid"></div>
+      </div>
+    </div>
+
+    <!-- Settings Tab -->
+    <div class="tab-content" id="tab-settings">
+      <div class="card">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Settings & Info</h2>
+        <div class="capability-grid" id="settingsInfo"></div>
+      </div>
+
+      <div class="card">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="M12 6v6l4 2"/></svg> Backend Control</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn" onclick="restartBackend()">Restart Backend</button>
+          <button class="btn secondary" onclick="checkHealth()">Check Health</button>
+          <button class="btn danger" onclick="stopBackend()">Stop Backend</button>
+        </div>
+        <div id="backendControlResult" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="card">
+        <h2>📱 Install as PWA</h2>
+        <p style="color:var(--muted);font-size:0.9rem;margin-bottom:12px;">Tap the button below to install PhoneFlipper as a standalone app on your home screen.</p>
+        <button class="btn" id="installBtn" onclick="installPWA()" style="width:100%;justify-content:center;" hidden>Install PhoneFlipper</button>
+        <p id="installMsg" style="color:var(--muted);font-size:0.8rem;">PWA install available when served via HTTPS or localhost</p>
+      </div>
+    </div>
+  </main>
+
+  <nav class="bottom">
+    <a href="#tab-dashboard" class="active" data-tab="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span></a>
+    <a href="#tab-network" data-tab="network"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span>Network</span></a>
+    <a href="#tab-bluetooth" data-tab="bluetooth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 7L12 12l5-5"/><path d="M17 7l-5 5 5 5"/></svg><span>Bluetooth</span></a>
+    <a href="#tab-tools" data-tab="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Tools</span></a>
+    <a href="#tab-storage" data-tab="storage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>Storage</span></a>
+    <a href="#tab-settings" data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></a>
+  </nav>
+
+  <script type="module">
+    const API_BASE = '/api';
+    let deferredPrompt = null;
+    let backendOnline = false;
+
+    // Tab switching
+    document.querySelectorAll('nav.bottom a').forEach(link => {
+      link.addEventListener('click', e => {
+        e.preventDefault();
+        const tab = link.dataset.tab;
+        switchTab(tab);
+      });
+    });
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      document.querySelectorAll('nav.bottom a').forEach(a => a.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+      document.querySelector('[data-tab="' + tab + '"]').classList.add('active');
+      
+      // Load data for specific tabs
+      if (tab === 'dashboard') loadDashboard();
+      else if (tab === 'storage') { loadSavedDevices(); loadHistory(); }
+      else if (tab === 'capabilities') loadCapabilities();
+      else if (tab === 'settings') loadSettings();
+    }
+
+    // API helper
+    async function api(endpoint, options = {}) {
+      try {
+        const res = await fetch(API_BASE + endpoint, {
+          headers: { 'Content-Type': 'application/json' },
+          ...options
+        });
+        return await res.json();
+      } catch (e) {
+        return { success: false, error: e.message };
+      }
+    }
+
+    // Health check
+    async function checkHealth() {
+      try {
+        const res = await fetch('/health');
+        const data = await res.json();
+        backendOnline = true;
+        updateStatus(true);
+        document.getElementById('offlineBanner').classList.add('hidden');
+        return data;
+      } catch (e) {
+        backendOnline = false;
+        updateStatus(false);
+        document.getElementById('offlineBanner').classList.remove('hidden');
+        return null;
+      }
+    }
+
+    function updateStatus(online) {
+      const dot = document.getElementById('statusDot');
+      const text = document.getElementById('statusText');
+      if (online) {
+        dot.classList.add('online');
+        text.textContent = 'Backend online';
+        text.style.color = 'var(--success)';
+      } else {
+        dot.classList.remove('online');
+        text.textContent = 'Backend offline';
+        text.style.color = 'var(--danger)';
+      }
+    }
+
+    // Launch Termux:Widget
+    function launchTermuxWidget() {
+      window.location.href = 'termux-widget://run/PhoneFlipper';
+      // Fallback - show instruction
+      setTimeout(() => {
+        alert('If the app did not open, please:\n1. Open Termux\n2. Run: ./PhoneFlipper/start.sh\n3. Then refresh this page');
+      }, 1000);
+    }
+
+    // Dashboard
+    async function loadDashboard() {
+      const health = await checkHealth();
+      if (!health) return;
+      
+      const [caps, devices, history] = await Promise.all([
+        api('/capabilities'),
+        api('/storage/devices'),
+        api('/storage/history?limit=5')
+      ]);
+      
+      document.getElementById('statUptime').textContent = Math.round(health.uptime_seconds) + 's';
+      document.getElementById('statDevices').textContent = devices.data?.length || 0;
+      document.getElementById('statHistory').textContent = history.data?.length || 0;
+      document.getElementById('statCapabilities').textContent = caps.filter(c => c.status === 'available').length + '/' + caps.length;
+      
+      const activity = document.getElementById('recentActivity');
+      if (history.data?.length) {
+        activity.innerHTML = history.data.map(h => `
+          <div class="log-entry ${h.success ? 'success' : 'error'}">
+            [${new Date(h.timestamp).toLocaleTimeString()}] ${h.module}/${h.action} ${h.target || ''} - ${h.result_summary}
+          </div>
+        `).join('');
+      } else {
+        activity.innerHTML = '<div class="log-entry">No recent activity</div>';
+      }
+    }
+
+    // Network
+    async function scanNetwork() {
+      const target = document.getElementById('networkTarget').value || null;
+      showLoading('networkResults');
+      const result = await api('/network/scan', { method: 'POST', body: JSON.stringify({ target, options: {} }) });
+      renderNetworkResult(result);
+    }
+
+    async function portScan() {
+      const target = document.getElementById('portTarget').value;
+      if (!target) return alert('Enter target IP');
+      showLoading('networkResults');
+      const result = await api('/network/port-scan', { method: 'POST', body: JSON.stringify({ target, options: {} }) });
+      renderNetworkResult(result);
+    }
+
+    async function dnsLookup() {
+      const target = document.getElementById('dnsTarget').value;
+      if (!target) return alert('Enter domain');
+      showLoading('networkResults');
+      const result = await api('/network/dns-lookup', { method: 'POST', body: JSON.stringify({ target, options: {} }) });
+      renderNetworkResult(result);
+    }
+
+    async function tlsInfo() {
+      const target = document.getElementById('tlsTarget').value;
+      if (!target) return alert('Enter host');
+      showLoading('networkResults');
+      const result = await api('/network/tls-info', { method: 'POST', body: JSON.stringify({ target, options: {} }) });
+      renderNetworkResult(result);
+    }
+
+    async function httpHeaders() {
+      const target = document.getElementById('httpTarget').value;
+      if (!target) return alert('Enter URL');
+      showLoading('networkResults');
+      const result = await api('/network/http-headers', { method: 'POST', body: JSON.stringify({ target, options: {} }) });
+      renderNetworkResult(result);
+    }
+
+    function showLoading(id) {
+      document.getElementById(id).innerHTML = '<div class="log-entry">Loading...</div>';
+    }
+
+    function renderNetworkResult(result) {
+      const el = document.getElementById('networkResults');
+      if (!result.success) {
+        el.innerHTML = `<div class="log-entry error">Error: ${result.error}</div>`;
+        return;
+      }
+      const data = result.data;
+      let html = '<div class="device-list">';
+      if (data.devices) {
+        html += `<h3>Devices found: ${data.found_devices}</h3>`;
+        data.devices.forEach(d => {
+          html += `<div class="device-item"><div class="device-info"><div class="device-name">${d.hostname || d.ip}</div><div class="device-meta">${d.ip} ${d.mac ? '| ' + d.mac : ''} ${d.vendor ? '| ' + d.vendor : ''}</div></div></div>`;
+        });
+      } else if (data.open_ports !== undefined) {
+        html += `<h3>Open ports on ${data.target}: ${data.open_ports.join(', ') || 'none'}</h3>`;
+      } else if (data.records) {
+        html += `<h3>DNS Records for ${data.domain}</h3>`;
+        for (const [type, records] of Object.entries(data.records)) {
+          if (records.length) html += `<div class="device-item"><div class="device-name">${type}</div><div class="device-meta">${records.join(', ')}</div></div>`;
+        }
+      } else if (data.certificate) {
+        html += `<h3>TLS Certificate for ${data.target}:${data.port}</h3>`;
+        html += `<div class="device-item"><div class="device-name">Subject</div><div class="device-meta">${JSON.stringify(data.certificate.subject)}</div></div>`;
+        html += `<div class="device-item"><div class="device-name">Issuer</div><div class="device-meta">${JSON.stringify(data.certificate.issuer)}</div></div>`;
+        html += `<div class="device-item"><div class="device-name">Valid</div><div class="device-meta">${data.certificate.not_before} to ${data.certificate.not_after}</div></div>`;
+        html += `<div class="device-item"><div class="device-name">Cipher</div><div class="device-meta">${JSON.stringify(data.cipher)}</div></div>`;
+      } else if (data.security_headers) {
+        html += `<h3>Security Headers for ${data.url}</h3>`;
+        for (const [header, value] of Object.entries(data.security_headers)) {
+          const present = value !== undefined && value !== null;
+          html += `<div class="device-item"><div class="device-name">${header}</div><div class="device-meta">${present ? '✓ ' + value : '✗ Missing'}</div></div>`;
+        }
+      } else {
+        html += '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+      }
+      html += '</div>';
+      el.innerHTML = html;
+    }
+
+    // Bluetooth
+    async function scanBluetooth() {
+      showLoading('bluetoothResults');
+      const result = await api('/bluetooth/scan', { method: 'POST', body: JSON.stringify({ options: { duration: 10 } }) });
+      renderDeviceList('bluetoothResults', result, 'address', d => `${d.name || 'Unknown'} | ${d.address} | RSSI: ${d.rssi ?? 'N/A'}`);
+    }
+
+    // NFC
+    async function scanNFC() {
+      showLoading('nfcResults');
+      const result = await api('/nfc/scan', { method: 'POST', body: JSON.stringify({ options: { timeout: 10 } }) });
+      const el = document.getElementById('nfcResults');
+      if (!result.success) {
+        el.innerHTML = `<div class="log-entry error">Error: ${result.error}</div>`;
+        return;
+      }
+      if (result.data.tags.length === 0) {
+        el.innerHTML = '<div class="log-entry">No NFC tag detected. Tap a tag to your phone.</div>';
+        return;
+      }
+      const t = result.data.tags[0];
+      el.innerHTML = `
+        <div class="device-item"><div class="device-name">Tag ID: ${t.id}</div></div>
+        <div class="device-item"><div class="device-name">Type: ${t.type || 'N/A'}</div></div>
+        <div class="device-item"><div class="device-name">Tech: ${t.tech?.join(', ') || 'N/A'}</div></div>
+        <div class="device-item"><div class="device-name">Payload: ${t.payload || 'N/A'}</div></div>
+      `;
+    }
+
+    // IR
+    async function getIRFrequencies() {
+      showLoading('irResults');
+      const result = await api('/ir/frequencies');
+      const el = document.getElementById('irResults');
+      if (!result.success) {
+        el.innerHTML = `<div class="log-entry error">Error: ${result.error}</div>`;
+        return;
+      }
+      el.innerHTML = `<div class="device-list"><div class="device-item"><div class="device-name">Supported Frequencies</div><div class="device-meta">${result.data.frequencies.join(', ')} Hz</div></div></div>`;
+    }
+
+    // USB
+    async function scanUSB() {
+      showLoading('usbResults');
+      const result = await api('/usb/scan', { method: 'POST', body: JSON.stringify({ options: {} }) });
+      renderDeviceList('usbResults', result, 'bus', d => `Bus ${d.bus} Dev ${d.device} | ${d.vendor_id}:${d.product_id} | ${d.vendor_name || ''} ${d.product_name || ''}`);
+    }
+
+    // ADB
+    async function adbDevices() {
+      showLoading('adbResults');
+      const result = await api('/adb/devices', { method: 'POST', body: JSON.stringify({ options: {} }) });
+      renderDeviceList('adbResults', result, 'serial', d => `${d.serial} (${d.state}) ${d.model ? '| ' + d.model : ''}`);
+    }
+
+    async function adbInfo() {
+      showLoading('adbResults');
+      const result = await api('/adb/info', { method: 'POST', body: JSON.stringify({ options: {} }) });
+      const el = document.getElementById('adbResults');
+      if (!result.success) {
+        el.innerHTML = `<div class="log-entry error">Error: ${result.error}</div>`;
+        return;
+      }
+      el.innerHTML = '<pre style="max-height:300px;overflow:auto;">' + JSON.stringify(result.data, null, 2) + '</pre>';
+    }
+
+    // Sensors
+    async function listSensors() {
+      showLoading('sensorResults');
+      const result = await api('/sensors/list', { method: 'POST', body: JSON.stringify({ options: {} }) });
+      renderDeviceList('sensorResults', result, 'name', d => `${d.name} (type: ${d.type}) max: ${d.max_range} res: ${d.resolution}`);
+    }
+
+    // QR
+    async function generateQR() {
+      const content = document.getElementById('qrContent').value || 'https://github.com/PhoneFlipper';
+      showLoading('qrResult');
+      const result = await api('/qr/generate', { method: 'POST', body: JSON.stringify({ target: content, options: { format: 'base64' } }) });
+      const el = document.getElementById('qrResult');
+      if (!result.success) {
+        el.innerHTML = `<div class="log-entry error">Error: ${result.error}</div>`;
+        return;
+      }
+      el.innerHTML = `<img src="data:image/png;base64,${result.data.image_base64}" alt="QR Code" style="max-width:100%;border-radius:8px;"><br><small>${result.data.content}</small>`;
+    }
+
+    // Clipboard
+    async function getClipboard() {
+      showLoading('clipboardResult');
+      const result = await api('/clipboard/get', { method: 'POST', body: JSON.stringify({}) });
+      const el = document.getElementById('clipboardResult');
+      if (!result.success) {
+        el.innerHTML = `<div class="log-entry error">Error: ${result.error}</div>`;
+        return;
+      }
+      el.innerHTML = `<div class="device-item"><div class="device-name">Clipboard (${result.data.length} chars)</div><div class="device-meta">${result.data.content.substring(0,100)}${result.data.content.length>100?'...':''}</div></div>`;
+    }
+
+    async function setClipboard() {
+      const text = document.getElementById('clipboardText').value;
+      if (!text) return alert('Enter text');
+      showLoading('clipboardResult');
+      const result = await api('/clipboard/set', { method: 'POST', body: JSON.stringify({ target: text }) });
+      const el = document.getElementById('clipboardResult');
+      if (!result.success) {
+        el.innerHTML = `<div class="log-entry error">Error: ${result.error}</div>`;
+        return;
+      }
+      el.innerHTML = '<div class="log-entry success">Clipboard set successfully</div>';
+    }
+
+    // Storage
+    async function loadSavedDevices() {
+      const result = await api('/storage/devices');
+      const el = document.getElementById('savedDevices');
+      if (!result.success) {
+        el.innerHTML = `<div class="log-entry error">Error: ${result.error}</div>`;
+        return;
+      }
+      if (result.data.length === 0) {
+        el.innerHTML = '<div class="log-entry">No saved devices</div>';
+        return;
+      }
+      el.innerHTML = result.data.map(d => `
+        <div class="device-item">
+          <div class="device-info">
+            <div class="device-name">${d.name}</div>
+            <div class="device-meta">Type: ${d.type} | ID: ${d.id} | ${d.tags.join(', ') || 'no tags'}</div>
+          </div>
+          <button class="btn danger" style="padding:4px 8px;font-size:0.7rem;" onclick="deleteDevice('${d.id}')">Delete</button>
+        </div>
+      `).join('');
+    }
+
+    async function deleteDevice(id) {
+      if (!confirm('Delete this device?')) return;
+      const result = await api('/storage/devices/' + id, { method: 'DELETE' });
+      if (result.success) loadSavedDevices();
+      else alert('Error: ' + result.error);
+    }
+
+    async function loadHistory() {
+      const result = await api('/storage/history?limit=50');
+      const el = document.getElementById('historyList');
+      if (!result.success) {
+        el.innerHTML = `<div class="log-entry error">Error: ${result.error}</div>`;
+        return;
+      }
+      if (result.data.length === 0) {
+        el.innerHTML = '<div class="log-entry">No history</div>';
+        return;
+      }
+      el.innerHTML = result.data.map(h => `
+        <div class="device-item">
+          <div class="device-info">
+            <div class="device-name">${h.module}/${h.action} ${h.target ? '| ' + h.target : ''}</div>
+            <div class="device-meta">${h.result_summary} | ${new Date(h.timestamp).toLocaleString()}</div>
+          </div>
+          <span class="badge ${h.success ? 'available' : 'danger'}">${h.success ? 'OK' : 'FAIL'}</span>
+        </div>
+      `).join('');
+    }
+
+    async function clearHistory() {
+      if (!confirm('Clear all history?')) return;
+      const result = await api('/storage/history', { method: 'DELETE' });
+      if (result.success) loadHistory();
+      else alert('Error: ' + result.error);
+    }
+
+    async function exportReport(format) {
+      showLoading('exportResult');
+      const result = await api('/storage/export', { method: 'POST', body: JSON.stringify({ options: { format } }) });
+      const el = document.getElementById('exportResult');
+      if (!result.success) {
+        el.innerHTML = `<div class="log-entry error">Error: ${result.error}</div>`;
+        return;
+      }
+      if (format === 'json') {
+        const blob = new Blob([JSON.stringify(result.data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = result.filename;
+        a.click();
+        URL.revokeObjectURL(url);
+        el.innerHTML = '<div class="log-entry success">JSON exported: ' + result.filename + '</div>';
+      } else {
+        const blob = new Blob([result.data], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = result.filename;
+        a.click();
+        URL.revokeObjectURL(url);
+        el.innerHTML = '<div class="log-entry success">HTML report exported: ' + result.filename + '</div>';
+      }
+    }
+
+    // Capabilities
+    async function loadCapabilities() {
+      const result = await api('/capabilities');
+      const el = document.getElementById('capabilitiesList');
+      if (!result.length) {
+        el.innerHTML = '<div class="log-entry">No capabilities data</div>';
+        return;
+      }
+      el.innerHTML = result.map(c => `
+        <div class="capability-item">
+          <span class="capability-name">${c.module}</span>
+          <span class="badge ${c.status}">${c.status.replace('_', ' ')}</span>
+        </div>
+      `).join('');
+    }
+
+    // Settings
+    async function loadSettings() {
+      const health = await checkHealth();
+      const caps = await api('/capabilities');
+      const el = document.getElementById('settingsInfo');
+      el.innerHTML = `
+        <div class="capability-item"><span class="capability-name">Backend</span><span class="badge ${backendOnline ? 'available' : 'danger'}">${backendOnline ? 'Online' : 'Offline'}</span></div>
+        <div class="capability-item"><span class="capability-name">Version</span><span class="badge available">1.0.0</span></div>
+        <div class="capability-item"><span class="capability-name">Uptime</span><span class="badge available">${health ? Math.round(health.uptime_seconds) + 's' : 'N/A'}</span></div>
+        <div class="capability-item"><span class="capability-name">Available Modules</span><span class="badge available">${caps.filter(c => c.status === 'available').length}/${caps.length}</span></div>
+      `;
+    }
+
+    async function restartBackend() {
+      const result = await api('/backend/restart', { method: 'POST' });
+      alert(result.success ? 'Backend restart requested' : 'Error: ' + result.error);
+      setTimeout(checkHealth, 3000);
+    }
+
+    async function stopBackend() {
+      const result = await api('/backend/stop', { method: 'POST' });
+      alert(result.success ? 'Backend stopped' : 'Error: ' + result.error);
+      setTimeout(checkHealth, 1000);
+    }
+
+    // PWA Install
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('installBtn').hidden = false;
+      document.getElementById('installMsg').textContent = 'Tap to install PhoneFlipper';
+    });
+
+    window.addEventListener('appinstalled', () => {
+      document.getElementById('installBtn').hidden = true;
+      document.getElementById('installMsg').textContent = 'PhoneFlipper installed!';
+      deferredPrompt = null;
+    });
+
+    function installPWA() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(choice => {
+          if (choice.outcome === 'accepted') {
+            document.getElementById('installMsg').textContent = 'Installed!';
+          }
+          deferredPrompt = null;
+          document.getElementById('installBtn').hidden = true;
+        });
+      }
+    }
+
+    // Generic device list renderer
+    function renderDeviceList(containerId, result, keyField, labelFn) {
+      const el = document.getElementById(containerId);
+      if (!result.success) {
+        el.innerHTML = `<div class="log-entry error">Error: ${result.error}</div>`;
+        return;
+      }
+      const items = result.data.devices || result.data;
+      if (!items.length) {
+        el.innerHTML = '<div class="log-entry">No devices found</div>';
+        return;
+      }
+      el.innerHTML = items.map(d => `
+        <div class="device-item">
+          <div class="device-info">
+            <div class="device-name">${labelFn(d)}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Init
+    checkHealth();
+    loadDashboard();
+
+    // Periodic health check
+    setInterval(checkHealth, 30000);
+
+    // Register service worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

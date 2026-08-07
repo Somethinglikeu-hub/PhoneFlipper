@@ -1,0 +1,5 @@
+{
+  "max_history": 1000,
+  "auto_save_devices": true,
+  "export_format": "json"
+}
