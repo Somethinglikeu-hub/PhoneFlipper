@@ -778,6 +778,35 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
+
+    // Expose functions to global scope for onclick handlers
+    window.launchTermuxWidget = launchTermuxWidget;
+    window.scanNetwork = scanNetwork;
+    window.portScan = portScan;
+    window.dnsLookup = dnsLookup;
+    window.tlsInfo = tlsInfo;
+    window.httpHeaders = httpHeaders;
+    window.scanBluetooth = scanBluetooth;
+    window.scanNFC = scanNFC;
+    window.getIRFrequencies = getIRFrequencies;
+    window.scanUSB = scanUSB;
+    window.adbDevices = adbDevices;
+    window.adbInfo = adbInfo;
+    window.listSensors = listSensors;
+    window.generateQR = generateQR;
+    window.getClipboard = getClipboard;
+    window.setClipboard = setClipboard;
+    window.loadHistory = loadHistory;
+    window.clearHistory = clearHistory;
+    window.exportReport = exportReport;
+    window.loadCapabilities = loadCapabilities;
+    window.loadSettings = loadSettings;
+    window.restartBackend = restartBackend;
+    window.stopBackend = stopBackend;
+    window.installPWA = installPWA;
+    window.checkHealth = checkHealth;
+    window.switchTab = switchTab;
+    window.deleteDevice = deleteDevice;
   </script>
 </body>
 </html>
