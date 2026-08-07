@@ -489,9 +489,24 @@ async def storage_export(request: ScanRequest):
 
 # ==================== STATIC FILES & PWA ====================
 
-# Serve static files if frontend exists
+# Serve static files from dist folder
 if config.static_dir.exists():
-    app.mount("/static", StaticFiles(directory=str(config.static_dir)), name="static")
+    # Mount assets folder at /assets (for JS, CSS, icons)
+    assets_dir = config.static_dir / "assets"
+    if assets_dir.exists():
+        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+    # Mount icon.svg at root level
+    icon_file = config.static_dir / "icon.svg"
+    if icon_file.exists():
+        @app.get("/icon.svg")
+        async def serve_icon():
+            return FileResponse(icon_file, media_type="image/svg+xml")
+    # Mount manifest.json at root level
+    manifest_file = config.static_dir / "manifest.json"
+    if manifest_file.exists():
+        @app.get("/manifest.json")
+        async def serve_manifest():
+            return FileResponse(manifest_file, media_type="application/manifest+json")
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -544,52 +559,12 @@ async def root():
     """)
 
 
-@app.get("/manifest.json")
-async def manifest():
-    """PWA manifest."""
-    return {
-        "name": "PhoneFlipper",
-        "short_name": "PhoneFlipper",
-        "description": "Mobile security/diagnostics toolkit for Termux - Flipper Zero inspired",
-        "start_url": "/",
-        "display": "standalone",
-        "background_color": "#1e1e2e",
-        "theme_color": "#2563eb",
-        "orientation": "portrait-primary",
-        "icons": [
-            {
-                "src": "/icon.svg",
-                "sizes": "any",
-                "type": "image/svg+xml",
-                "purpose": "any maskable"
-            }
-        ],
-        "categories": ["utilities", "security", "developer"],
-        "shortcuts": [
-            {
-                "name": "Network Scan",
-                "short_name": "Network",
-                "description": "Scan local network for devices",
-                "url": "/?tab=network",
-                "icons": [{ "src": "/icon.svg", "sizes": "192x192" }]
-            },
-            {
-                "name": "Bluetooth Scan",
-                "short_name": "Bluetooth",
-                "description": "Scan for Bluetooth/BLE devices",
-                "url": "/?tab=bluetooth",
-                "icons": [{ "src": "/icon.svg", "sizes": "192x192" }]
-            }
-        ]
-    }
-
-
 @app.get("/sw.js")
 async def service_worker():
     """Service worker for PWA."""
     sw_content = """
 const CACHE_NAME = 'phoneflipper-v1';
-const urlsToCache = ['/', '/manifest.json'];
+const urlsToCache = ['/', '/manifest.json', '/icon.svg'];
 
 self.addEventListener('install', event => {
     event.waitUntil(
