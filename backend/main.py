@@ -563,7 +563,7 @@ async def root():
 async def service_worker():
     """Service worker for PWA."""
     sw_content = """
-const CACHE_NAME = 'phoneflipper-v1';
+const CACHE_NAME = 'phoneflipper-v2';
 const urlsToCache = ['/', '/manifest.json', '/icon.svg'];
 
 self.addEventListener('install', event => {
