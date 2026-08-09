@@ -1,8 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # Check PhoneFlipper status
 
-PROJECT_DIR="/root/PhoneFlipper"
+PROJECT_DIR="/data/data/com.termux/files/home/PhoneFlipper"
 PID_FILE="$PROJECT_DIR/phoneflipper.pid"
+PGID_FILE="$PROJECT_DIR/phoneflipper.pid.pgid"
 PORT=8765
 HEALTH_URL="http://127.0.0.1:$PORT/health"
 
@@ -26,8 +27,9 @@ fi
 # Check health endpoint
 if curl -sf --max-time 3 "$HEALTH_URL" >/dev/null 2>&1; then
     echo "✅ Health endpoint: Responding"
+    # Get details
     health=$(curl -sf --max-time 3 "$HEALTH_URL" 2>/dev/null)
-    echo "$health" | python3 -c "import sys, json; d=json.load(sys.stdin); print(f'   Version: {d[\"version\"]}, Uptime: {d[\"uptime_seconds\"]:.0f}s, Capabilities cached: {d[\"capabilities_cached\"]}')" 2>/dev/null || echo "   $health"
+    echo "   $health" | jq -r '"   Version: \(.version), Uptime: \(.uptime_seconds | floor)s, Capabilities cached: \(.capabilities_cached)"' 2>/dev/null || echo "   $health"
 else
     echo "❌ Health endpoint: Not responding"
 fi

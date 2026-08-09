@@ -253,6 +253,19 @@
       </div>
     </div>
 
+    <!-- Capability Matrix Tab -->
+    <div class="tab-content" id="tab-capability-matrix">
+      <div class="card">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> Capability Matrix</h2>
+        <p style="color:var(--muted);font-size:0.85rem;margin-bottom:12px;">Shows what your device/kernel/modules can and cannot do. Green = Available, Yellow = Needs Permission/Setup, Red = Unsupported.</p>
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <button class="btn" onclick="loadCapabilityMatrix()">Refresh Matrix</button>
+          <button class="btn secondary" onclick="exportCapabilityMatrix()">Export JSON</button>
+        </div>
+        <div id="capabilityMatrix" style="overflow-x:auto;"></div>
+      </div>
+    </div>
+
     <!-- Settings Tab -->
     <div class="tab-content" id="tab-settings">
       <div class="card">
@@ -280,13 +293,14 @@
   </main>
 
   <nav class="bottom">
-    <a href="#tab-dashboard" class="active" data-tab="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span></a>
-    <a href="#tab-network" data-tab="network"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span>Network</span></a>
-    <a href="#tab-bluetooth" data-tab="bluetooth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 7L12 12l5-5"/><path d="M17 7l-5 5 5 5"/></svg><span>Bluetooth</span></a>
-    <a href="#tab-tools" data-tab="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Tools</span></a>
-    <a href="#tab-storage" data-tab="storage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>Storage</span></a>
-    <a href="#tab-settings" data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></a>
-  </nav>
+      <a href="#tab-dashboard" class="active" data-tab="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span></a>
+      <a href="#tab-network" data-tab="network"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span>Network</span></a>
+      <a href="#tab-bluetooth" data-tab="bluetooth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 7L12 12l5-5"/><path d="M17 7l-5 5 5 5"/></svg><span>Bluetooth</span></a>
+      <a href="#tab-tools" data-tab="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06-.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Tools</span></a>
+      <a href="#tab-storage" data-tab="storage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>Storage</span></a>
+      <a href="#tab-capability-matrix" data-tab="capability-matrix"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Matrix</span></a>
+      <a href="#tab-settings" data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06-.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></a>
+    </nav>
 
   <script type="module">
     const API_BASE = '/api';
@@ -312,6 +326,7 @@
       if (tab === 'dashboard') loadDashboard();
       else if (tab === 'storage') { loadSavedDevices(); loadHistory(); }
       else if (tab === 'capabilities') loadCapabilities();
+      else if (tab === 'capability-matrix') loadCapabilityMatrix();
       else if (tab === 'settings') loadSettings();
     }
 
@@ -694,6 +709,125 @@
       `).join('');
     }
 
+    // Capability Matrix
+    async function loadCapabilityMatrix() {
+      const result = await api('/capabilities');
+      const el = document.getElementById('capabilityMatrix');
+      if (!result.length) {
+        el.innerHTML = '<div class="log-entry">No capabilities data</div>';
+        return;
+      }
+      
+      // Define the capability matrix with all known hardware features
+      const matrix = [
+        { feature: 'Wi-Fi Scan (SSID/BSSID/Chan/RSSI)', native: true, termuxApi: true, root: false, esp32: false, cc1101: false, rfid: false, nrf24: false, status: 'available' },
+        { feature: 'Wi-Fi Direct / P2P', native: true, termuxApi: false, root: false, esp32: false, cc1101: false, rfid: false, nrf24: false, status: 'permission_required' },
+        { feature: 'LAN Device Discovery (ARP/NDP)', native: true, termuxApi: true, root: false, esp32: false, cc1101: false, rfid: false, nrf24: false, status: 'available' },
+        { feature: 'Port Scan (Safe, Localhost/Private)', native: true, termuxApi: false, root: false, esp32: false, cc1101: false, rfid: false, nrf24: false, status: 'available' },
+        { feature: 'DNS/TLS/HTTP Header Inspection', native: true, termuxApi: false, root: false, esp32: false, cc1101: false, rfid: false, nrf24: false, status: 'available' },
+        { feature: 'Bluetooth Classic Scan', native: true, termuxApi: false, root: false, esp32: true, cc1101: false, rfid: false, nrf24: false, status: 'unsupported_hardware' },
+        { feature: 'BLE Scan (RSSI, Services, Chars)', native: true, termuxApi: false, root: false, esp32: true, cc1101: false, rfid: false, nrf24: false, status: 'unsupported_hardware' },
+        { feature: 'BLE GATT Read/Write/Notify', native: true, termuxApi: false, root: false, esp32: true, cc1101: false, rfid: false, nrf24: false, status: 'unsupported_hardware' },
+        { feature: 'BLE Peripheral/Advertiser Mode', native: true, termuxApi: false, root: false, esp32: true, cc1101: false, rfid: false, nrf24: false, status: 'unsupported_hardware' },
+        { feature: 'NFC Reader/Writer (NDEF)', native: true, termuxApi: true, root: false, esp32: true, cc1101: false, rfid: false, nrf24: false, status: 'available' },
+        { feature: 'ISO-DEP / APDU Console', native: true, termuxApi: false, root: false, esp32: true, cc1101: false, rfid: false, nrf24: false, status: 'permission_required' },
+        { feature: 'HCE Card Emulation', native: true, termuxApi: false, root: false, esp32: true, cc1101: false, rfid: false, nrf24: false, status: 'unsupported_hardware' },
+        { feature: 'IR Transmit (Blaster)', native: false, termuxApi: true, root: false, esp32: true, cc1101: false, rfid: false, nrf24: false, status: 'available' },
+        { feature: 'IR Receive (Learn)', native: false, termuxApi: false, root: false, esp32: true, cc1101: false, rfid: false, nrf24: false, status: 'unsupported_hardware' },
+        { feature: 'USB/OTG Device Enumeration', native: true, termuxApi: true, root: false, esp32: false, cc1101: false, rfid: false, nrf24: false, status: 'available' },
+        { feature: 'USB Serial (CDC/ACM)', native: true, termuxApi: false, root: false, esp32: true, cc1101: false, rfid: false, nrf24: false, status: 'permission_required' },
+        { feature: 'CC1101 Sub-GHz (300-928 MHz)', native: false, termuxApi: false, root: false, esp32: true, cc1101: true, rfid: false, nrf24: false, status: 'unsupported_hardware' },
+        { feature: 'RFID 125 kHz (EM4100/T5577)', native: false, termuxApi: false, root: false, esp32: true, cc1101: false, rfid: true, nrf24: false, status: 'unsupported_hardware' },
+        { feature: 'nRF24 (2.4 GHz Nordic)', native: false, termuxApi: false, root: false, esp32: true, cc1101: false, rfid: false, nrf24: true, status: 'unsupported_hardware' },
+        { feature: 'GPIO/UART/I2C/SPI Console', native: false, termuxApi: false, root: false, esp32: true, cc1101: false, rfid: false, nrf24: false, status: 'unsupported_hardware' },
+        { feature: 'Root-only Features (Raw Sockets)', native: false, termuxApi: false, root: true, esp32: false, cc1101: false, rfid: false, nrf24: false, status: 'available' },
+      ];
+      
+      // Create a map of module statuses from backend
+      const moduleStatus = {};
+      result.forEach(c => {
+        moduleStatus[c.module] = c.status;
+      });
+      
+      // Update matrix status based on actual backend detection
+      matrix.forEach(row => {
+        if (row.feature.includes('Wi-Fi') || row.feature.includes('LAN') || row.feature.includes('Port Scan') || row.feature.includes('DNS')) {
+          row.status = moduleStatus.network || 'unsupported_hardware';
+        } else if (row.feature.includes('Bluetooth') || row.feature.includes('BLE')) {
+          row.status = moduleStatus.bluetooth || 'unsupported_hardware';
+        } else if (row.feature.includes('NFC') || row.feature.includes('ISO-DEP') || row.feature.includes('HCE')) {
+          row.status = moduleStatus.nfc || 'unsupported_hardware';
+        } else if (row.feature.includes('IR')) {
+          row.status = moduleStatus.infrared || 'unsupported_hardware';
+        } else if (row.feature.includes('USB')) {
+          row.status = moduleStatus.usb || 'unsupported_hardware';
+        } else if (row.feature.includes('Root')) {
+          row.status = moduleStatus.root || 'unsupported_hardware';
+        }
+      });
+      
+      const statusClass = (s) => {
+        if (s === 'available') return 'available';
+        if (s === 'permission_required' || s === 'termux_api_required') return 'permission';
+        if (s === 'root_required') return 'root';
+        return 'unsupported';
+      };
+      
+      const statusLabel = (s) => {
+        if (s === 'available') return '✅ Available';
+        if (s === 'permission_required') return '⚠️ Permission';
+        if (s === 'termux_api_required') return '🔌 Termux:API';
+        if (s === 'root_required') return '🔓 Root';
+        return '❌ Unsupported';
+      };
+      
+      const hwIcon = (val) => val ? '<span style="color:var(--success);">●</span>' : '<span style="color:var(--muted);">○</span>';
+      
+      el.innerHTML = `
+        <table style="width:100%;border-collapse:collapse;font-size:0.75rem;">
+          <thead>
+            <tr style="border-bottom:2px solid var(--border);">
+              <th style="text-align:left;padding:8px;">Feature</th>
+              <th style="text-align:center;padding:8px;">Phone<br>Native</th>
+              <th style="text-align:center;padding:8px;">Termux<br>API</th>
+              <th style="text-align:center;padding:8px;">Root</th>
+              <th style="text-align:center;padding:8px;">ESP32-S3</th>
+              <th style="text-align:center;padding:8px;">CC1101</th>
+              <th style="text-align:center;padding:8px;">RFID<br>125kHz</th>
+              <th style="text-align:center;padding:8px;">nRF24</th>
+              <th style="text-align:center;padding:8px;">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${matrix.map(row => `
+              <tr style="border-bottom:1px solid var(--border);">
+                <td style="padding:8px;">${row.feature}</td>
+                <td style="text-align:center;padding:8px;">${hwIcon(row.native)}</td>
+                <td style="text-align:center;padding:8px;">${hwIcon(row.termuxApi)}</td>
+                <td style="text-align:center;padding:8px;">${hwIcon(row.root)}</td>
+                <td style="text-align:center;padding:8px;">${hwIcon(row.esp32)}</td>
+                <td style="text-align:center;padding:8px;">${hwIcon(row.cc1101)}</td>
+                <td style="text-align:center;padding:8px;">${hwIcon(row.rfid)}</td>
+                <td style="text-align:center;padding:8px;">${hwIcon(row.nrf24)}</td>
+                <td style="text-align:center;padding:8px;"><span class="badge ${statusClass(row.status)}">${statusLabel(row.status)}</span></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+    
+    async function exportCapabilityMatrix() {
+      const result = await api('/capabilities');
+      const blob = new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `capability-matrix-${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
     // Settings
     async function loadSettings() {
       const health = await checkHealth();
@@ -800,6 +934,8 @@
     window.clearHistory = clearHistory;
     window.exportReport = exportReport;
     window.loadCapabilities = loadCapabilities;
+    window.loadCapabilityMatrix = loadCapabilityMatrix;
+    window.exportCapabilityMatrix = exportCapabilityMatrix;
     window.loadSettings = loadSettings;
     window.restartBackend = restartBackend;
     window.stopBackend = stopBackend;

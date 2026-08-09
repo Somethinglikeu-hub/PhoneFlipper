@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # PhoneFlipper Doctor - Comprehensive diagnostics
 
-PROJECT_DIR="/root/PhoneFlipper"
+PROJECT_DIR="/data/data/com.termux/files/home/PhoneFlipper"
 BACKEND_DIR="$PROJECT_DIR/backend"
 VENV_DIR="$PROJECT_DIR/.venv"
 PID_FILE="$PROJECT_DIR/phoneflipper.pid"
@@ -16,9 +16,9 @@ echo ""
 echo "📱 Termux Environment:"
 echo "  Termux version: $(termux-info | grep 'termux-tools version:' | cut -d' ' -f3-)"
 echo "  Android version: $(termux-info | grep 'Android version:' | cut -d' ' -f3-)"
-echo "  Architecture: $(termux-info | grep 'Packages CPU architecture:' | cut -d' ' -f4-)"
+echo "  Architecture: $(termux-info | grep 'Packages CPU architecture:' | cut -d' ' f4-)"
 echo "  Kernel: $(uname -r)"
-echo "  Device: $(termux-info | grep 'Device manufacturer:' | cut -d' ' -f3-) $(termux-info | grep 'Device model:' | cut -d' ' -f3-)"
+echo "  Device: $(termux-info | grep 'Device manufacturer:' | cut -d' ' f3-) $(termux-info | grep 'Device model:' | cut -d' ' f3-)"
 echo ""
 
 # Termux:API
@@ -97,7 +97,7 @@ fi
 if curl -sf --max-time 3 "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; then
     health=$(curl -sf --max-time 3 "http://127.0.0.1:$PORT/health" 2>/dev/null)
     echo "  ✅ Health endpoint responding"
-    echo "$health" | python3 -c "import sys, json; d=json.load(sys.stdin); print(f'   Version: {d[\"version\"]}, Uptime: {d[\"uptime_seconds\"]:.0f}s')" 2>/dev/null
+    echo "   $health" | jq -r '"   Version: \(.version), Uptime: \(.uptime_seconds | floor)s"' 2>/dev/null
 else
     echo "  ❌ Health endpoint not responding"
 fi
@@ -114,7 +114,7 @@ echo ""
 echo "🔍 Capability Detection (via backend):"
 if curl -sf --max-time 5 "http://127.0.0.1:$PORT/api/capabilities" >/dev/null 2>&1; then
     caps=$(curl -sf --max-time 5 "http://127.0.0.1:$PORT/api/capabilities" 2>/dev/null)
-    echo "$caps" | python3 -c "import sys, json; [print(f'  {c[\"module\"]}: {c[\"status\"]} - {c[\"message\"]}') for c in json.load(sys.stdin)]" 2>/dev/null
+    echo "$caps" | jq -r '.[] | "  \(.module): \(.status) - \(.message)"' 2>/dev/null
 else
     echo "  ⚠️  Backend not running - run ./start.sh first"
 fi
