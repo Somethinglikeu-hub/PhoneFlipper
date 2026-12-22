@@ -344,9 +344,20 @@
     }
 
     // Health check
-    async function checkHealth() {
+    let healthRequest = null;
+    function checkHealth() {
+      if (!healthRequest) {
+        healthRequest = requestHealth().finally(() => { healthRequest = null; });
+      }
+      return healthRequest;
+    }
+
+    async function requestHealth() {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
       try {
-        const res = await fetch('/health');
+        const res = await fetch('/health', { signal: controller.signal });
+        if (!res.ok) throw new Error('Health check failed');
         const data = await res.json();
         backendOnline = true;
         updateStatus(true);
@@ -357,6 +368,8 @@
         updateStatus(false);
         document.getElementById('offlineBanner').classList.remove('hidden');
         return null;
+      } finally {
+        clearTimeout(timeout);
       }
     }
 
@@ -901,12 +914,15 @@
       `).join('');
     }
 
-    // Init
-    checkHealth();
+    // Dashboard initialization already requests the service status.
     loadDashboard();
 
     // Periodic health check
-    setInterval(checkHealth, 30000);
+    const checkVisible = () => {
+      if (!document.hidden) checkHealth();
+    };
+    setInterval(checkVisible, 30000);
+    document.addEventListener('visibilitychange', checkVisible);
 
     // Register service worker
     if ('serviceWorker' in navigator) {
