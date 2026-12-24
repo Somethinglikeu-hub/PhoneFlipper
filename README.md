@@ -22,7 +22,7 @@ A Termux-first, local-only mobile security/diagnostics toolkit inspired by Flipp
 - **Frontend**: Vanilla JS PWA with Vite, installable to home screen
 - **Termux:Widget**: One-tap launcher from Android home screen
 - **No root required** for core functionality
-- **Local-only**: No external network connections
+- **Local-only**: No external network connections; the API answers only its own page and local scripts, not other web pages
 
 ## Capability Status Labels
 
