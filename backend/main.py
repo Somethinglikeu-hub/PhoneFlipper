@@ -20,7 +20,6 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, HTMLResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 import uvicorn
 
@@ -28,6 +27,7 @@ import uvicorn
 PROJECT_ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
+from backend.local_only import rejection_reason
 from backend.modules.capabilities import CapabilityDetector
 from backend.modules.network import NetworkScanner
 from backend.modules.network_advanced import NetworkAdvanced, WiFiNetwork
@@ -104,13 +104,13 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+
+@app.middleware("http")
+async def refuse_other_sites(request: Request, call_next):
+    reason = rejection_reason(request.url.path, request.headers)
+    if reason:
+        return JSONResponse({"detail": f"Refused: {reason}"}, status_code=403)
+    return await call_next(request)
 
 
 # ==================== MODELS ====================
